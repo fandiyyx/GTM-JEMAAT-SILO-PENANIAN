@@ -1,3 +1,4 @@
+import type { CashBook } from '@/lib/cash'
 import type {
   AgendaItem,
   DuesPeriodKey,
@@ -37,6 +38,7 @@ export interface AdminData {
   families: FamilyRecord[]
   paidByPeriod: Record<DuesPeriodKey, Record<string, string>>
   stats: AdminStats
+  cash: CashBook
 }
 
 export interface PortalSnapshot {

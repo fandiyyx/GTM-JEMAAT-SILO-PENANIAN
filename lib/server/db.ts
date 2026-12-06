@@ -8,6 +8,7 @@ import {
   type WartaItem,
 } from '@/lib/church-data'
 import type { AdminData, PortalSnapshot, PublicData } from '@/lib/portal-types'
+import { CASH_CATEGORIES, type CashTransaction, type CashType } from '@/lib/cash'
 import { ApiError } from '@/lib/server/errors'
 import { getDb } from '@/lib/server/env'
 
@@ -21,6 +22,9 @@ export interface AppState {
   agendaList: AgendaItem[]
   /** Saldo kas di luar iuran Desember 2026 (iuran bulan berjalan dihitung dari status lunas). */
   cashBase: number
+  cashTx: CashTransaction[]
+  cashTotalIn: number
+  cashTotalOut: number
 }
 
 interface FamilyRow {
@@ -31,6 +35,15 @@ interface FamilyRow {
   region: string
   whatsapp: string
   monthly_dues: number
+}
+interface CashRow {
+  id: string
+  tx_date: string
+  type: CashType
+  category: string
+  description: string
+  amount: number
+  created_by: string
 }
 interface DuesRow {
   period: string
@@ -60,13 +73,16 @@ interface AgendaRow {
 
 export async function getState(): Promise<AppState> {
   const db = getDb()
-  const [families, dues, warta, agenda, cash] = await db.batch<unknown>([
+  const [families, dues, warta, agenda, cash, cashTx, cashSums] = await db.batch<unknown>([
     db.prepare('SELECT * FROM families ORDER BY rowid'),
     db.prepare('SELECT * FROM dues_payments'),
     db.prepare('SELECT * FROM warta ORDER BY created_at DESC, rowid DESC'),
     db.prepare('SELECT * FROM agenda ORDER BY sort_order'),
     db.prepare("SELECT value FROM settings WHERE key = 'cash_base'"),
+    db.prepare('SELECT * FROM cash_transactions ORDER BY tx_date DESC, created_at DESC, rowid DESC LIMIT 500'),
+    db.prepare('SELECT type, COALESCE(SUM(amount), 0) AS total FROM cash_transactions GROUP BY type'),
   ])
+  const sums = cashSums.results as Array<{ type: CashType; total: number }>
 
   const paidByPeriod = {} as AppState['paidByPeriod']
   for (const p of DUES_PERIODS) paidByPeriod[p] = {}
@@ -106,6 +122,17 @@ export async function getState(): Promise<AppState> {
       notes: r.notes,
     })),
     cashBase: Number((cash.results[0] as { value: string } | undefined)?.value ?? 0),
+    cashTx: (cashTx.results as CashRow[]).map((r) => ({
+      id: r.id,
+      date: r.tx_date,
+      type: r.type,
+      category: r.category,
+      description: r.description,
+      amount: r.amount,
+      createdBy: r.created_by,
+    })),
+    cashTotalIn: Number(sums.find((r) => r.type === 'in')?.total ?? 0),
+    cashTotalOut: Number(sums.find((r) => r.type === 'out')?.total ?? 0),
   }
 }
 
@@ -149,10 +176,17 @@ export function buildAdminData(state: AppState): AdminData {
       memberCount: state.families.reduce((sum, f) => sum + f.memberCount, 0),
       sundayTime: INITIAL_STATS.sundayTime,
       churchLocation: INITIAL_STATS.churchLocation,
-      cashBalance: state.cashBase + paidDues,
+      cashBalance: state.cashBase + paidDues + state.cashTotalIn - state.cashTotalOut,
       paidDues,
       commissionCount: INITIAL_STATS.commissionCount,
       commissionLabel: INITIAL_STATS.commissionLabel,
+    },
+    cash: {
+      openingBalance: state.cashBase,
+      duesIncome: paidDues,
+      totalIn: state.cashTotalIn,
+      totalOut: state.cashTotalOut,
+      transactions: state.cashTx,
     },
   }
 }
@@ -349,5 +383,57 @@ export async function toggleDues(input: Record<string, unknown>): Promise<AppSta
       .bind(period, familyId, today)
       .run()
   }
+  return getState()
+}
+
+/* ---------- Buku kas ---------- */
+
+function money(value: unknown, field: string, max: number, allowZero = false): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isInteger(n) || n < (allowZero ? 0 : 1) || n > max) {
+    throw new ApiError(400, `${field} tidak valid.`)
+  }
+  return n
+}
+
+export async function addCash(input: Record<string, unknown>, username: string): Promise<AppState> {
+  const type: CashType | undefined = input.type === 'in' || input.type === 'out' ? input.type : undefined
+  if (!type) throw new ApiError(400, 'Jenis transaksi tidak valid.')
+  const category = CASH_CATEGORIES[type].find((c) => c === input.category)
+  if (!category) throw new ApiError(400, 'Kategori tidak valid.')
+  const date = text(input.date, 'Tanggal', 10)
+  const parsed = new Date(`${date}T00:00:00Z`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new ApiError(400, 'Tanggal tidak valid.')
+  }
+  const description = text(input.description, 'Keterangan', 150)
+  const amount = money(input.amount, 'Jumlah', 10_000_000_000)
+
+  await getDb()
+    .prepare(
+      `INSERT INTO cash_transactions (id, tx_date, type, category, description, amount, created_by, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+    )
+    .bind(`cash-${crypto.randomUUID()}`, date, type, category, description, amount, username, Date.now())
+    .run()
+  return getState()
+}
+
+export async function deleteCash(input: Record<string, unknown>): Promise<AppState> {
+  const id = text(input.id, 'ID transaksi', 80)
+  const res = await getDb().prepare('DELETE FROM cash_transactions WHERE id = ?1').bind(id).run()
+  if (res.meta.changes === 0) throw new ApiError(404, 'Transaksi tidak ditemukan.')
+  return getState()
+}
+
+export async function setOpeningBalance(input: Record<string, unknown>): Promise<AppState> {
+  const value = money(input.openingBalance, 'Saldo awal', 1_000_000_000_000, true)
+  await getDb()
+    .prepare(
+      `INSERT INTO settings (key, value) VALUES ('cash_base', ?1)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    )
+    .bind(String(value))
+    .run()
   return getState()
 }
