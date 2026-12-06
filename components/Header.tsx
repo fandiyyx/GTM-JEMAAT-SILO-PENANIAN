@@ -18,6 +18,7 @@ const publicLinks = [
 
 const staffLinks = [
   { href: '/iuran-wa', label: 'Iuran & WA' },
+  { href: '/admin/buku-kas', label: 'Buku Kas' },
   { href: '/admin', label: 'Admin' },
 ]
 
