@@ -1,0 +1,4 @@
+# Salin menjadi .dev.vars untuk pengembangan lokal (jangan di-commit).
+# Di produksi, isi sebagai "Secret" di Cloudflare Pages > Settings > Variables and Secrets.
+# Akun admin TIDAK dibuat lewat variabel; pakai: npm run setup:auth:local / npm run setup:auth
+SESSION_SECRET=ganti-dengan-string-acak-minimal-32-karakter

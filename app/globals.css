@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 14% 94%;
+    --foreground: 220 7% 16%;
+    --primary: 268 30% 30%;
+    --primary-foreground: 220 20% 98%;
+    --secondary: 220 12% 90%;
+    --secondary-foreground: 220 6% 28%;
+    --muted: 220 12% 90%;
+    --muted-foreground: 215 6% 43%;
+    --accent: 268 22% 92%;
+    --accent-foreground: 268 30% 30%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-gtm-red hover:bg-gtm-red-hover text-white px-5 py-2.5 rounded-xl font-semibold transition-colors duration-150;
+  }
+
+  .btn-secondary {
+    @apply bg-gtm-card hover:bg-gtm-surface text-gtm-purple px-5 py-2.5 rounded-xl font-medium transition-colors duration-150 border border-gtm-purple/25;
+  }
+
+  .nav-link {
+    @apply text-white/85 hover:text-white transition-colors duration-150 font-medium text-sm whitespace-nowrap;
+  }
+
+  .card-surface {
+    @apply bg-gtm-card border border-gray-300/60 rounded-2xl;
+  }
+}
