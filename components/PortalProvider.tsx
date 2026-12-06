@@ -98,9 +98,12 @@ interface PortalContextValue {
   /** Simpan perubahan (item.id ada) atau tambah baru (agenda tanpa id). */
   saveEdit: (payload: Record<string, unknown>) => Promise<boolean>
   confirmDelete: () => Promise<void>
+
   /** Buku kas (null bila belum login). */
   cash: AdminData['cash'] | null
   cashAction: (method: 'POST' | 'PATCH' | 'DELETE', body: Record<string, unknown>, okMessage: string) => Promise<boolean>
+
+  
 }
 
 const PortalContext = createContext<PortalContextValue | undefined>(undefined)
@@ -204,6 +207,8 @@ export function PortalProvider({
     }
   }
 
+
+  
   const cashAction = async (
     method: 'POST' | 'PATCH' | 'DELETE',
     body: Record<string, unknown>,
@@ -214,6 +219,8 @@ export function PortalProvider({
     return ok
   }
 
+
+  
   const logout = async () => {
     try {
       await apiRequest('/api/auth/logout', 'POST', {})
@@ -258,8 +265,12 @@ export function PortalProvider({
         cancelDelete: () => setDeleting(null),
         saveEdit,
         confirmDelete,
+
+          
         cash: adminData?.cash ?? null,
         cashAction,
+
+          
       }}
     >
       {children}
