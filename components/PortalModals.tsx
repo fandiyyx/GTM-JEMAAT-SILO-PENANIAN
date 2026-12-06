@@ -15,7 +15,7 @@ import {
 import { usePortal } from '@/components/PortalProvider'
 import { COMMISSION_OPTIONS, DAILY_DEVOTIONAL, type WartaCategory } from '@/lib/church-data'
 
-function ModalShell({
+export function ModalShell({
   title,
   subtitle,
   icon,
@@ -62,7 +62,7 @@ function ModalShell({
   )
 }
 
-const inputClass =
+export const inputClass =
   'w-full px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 text-gtm-charcoal placeholder-gtm-muted text-sm focus:outline-none focus:border-gtm-purple focus:ring-2 focus:ring-gtm-purple/15 transition-all'
 
 export function PortalModals() {

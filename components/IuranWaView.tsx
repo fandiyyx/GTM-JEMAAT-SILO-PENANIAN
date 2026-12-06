@@ -9,6 +9,8 @@ import {
   RotateCcw,
   CheckCircle2,
   Search,
+  Pencil,
+  Trash2,
 } from 'lucide-react'
 import { usePortal } from '@/components/PortalProvider'
 import { DUES_PERIODS, type DuesPeriodKey } from '@/lib/church-data'
@@ -18,8 +20,10 @@ function formatRupiah(amount: number) {
 }
 
 export function IuranWaView() {
-  const { families, paidByPeriod, toggleDuesStatus, openWaReminder, showToast, can } = usePortal()
+  const { families, paidByPeriod, toggleDuesStatus, openWaReminder, showToast, can, startEdit, askDelete } =
+    usePortal()
   const canEdit = can('dues:write')
+  const canManage = can('families:write')
   const [period, setPeriod] = useState<DuesPeriodKey>('Desember 2026')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -263,6 +267,17 @@ export function IuranWaView() {
                           <RotateCcw className="w-4 h-4" />
                         </button>
                       )}
+
+{canManage && (
+  <>
+    <button type="button" onClick={() => startEdit({ kind: 'family', item: fam })} title="Ubah data KK" aria-label={`Ubah data ${fam.familyName}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-purple hover:bg-gtm-purple/10 transition-colors">
+      <Pencil className="w-4 h-4" />
+    </button>
+    <button type="button" onClick={() => askDelete({ kind: 'family', id: fam.id, label: fam.familyName })} title="Hapus KK" aria-label={`Hapus ${fam.familyName}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-red hover:bg-gtm-red/10 transition-colors">
+      <Trash2 className="w-4 h-4" />
+    </button>
+  </>
+)}
                     </div>
                   </div>
                 ))
@@ -336,6 +351,17 @@ export function IuranWaView() {
                           <span>Tandai Lunas</span>
                         </button>
                       )}
+
+{canManage && (
+  <>
+    <button type="button" onClick={() => startEdit({ kind: 'family', item: fam })} title="Ubah data KK" aria-label={`Ubah data ${fam.familyName}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-purple hover:bg-gtm-purple/10 transition-colors">
+      <Pencil className="w-4 h-4" />
+    </button>
+    <button type="button" onClick={() => askDelete({ kind: 'family', id: fam.id, label: fam.familyName })} title="Hapus KK" aria-label={`Hapus ${fam.familyName}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-red hover:bg-gtm-red/10 transition-colors">
+      <Trash2 className="w-4 h-4" />
+    </button>
+  </>
+)}
                     </div>
                   </div>
                 ))
