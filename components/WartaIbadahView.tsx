@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { Plus, Users, Music, Search, MapPin, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Users, Music, Search, MapPin, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
 import { usePortal } from '@/components/PortalProvider'
 import { WORSHIP_SCHEDULES, type WartaCategory, type WorshipSchedule } from '@/lib/church-data'
 
@@ -43,7 +43,7 @@ function ScheduleIcon({ type }: { type: WorshipSchedule['iconType'] }) {
 }
 
 export function WartaIbadahView() {
-  const { wartaList, openModal, can } = usePortal()
+  const { wartaList, agendaList, openModal, can, startEdit, askDelete } = usePortal()
   const [activeTab, setActiveTab] = useState<'Semua' | WartaCategory>('Semua')
   const [searchQuery, setSearchQuery] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -242,6 +242,17 @@ export function WartaIbadahView() {
                         <span>{item.location}</span>
                       </span>
 
+                      {can('warta:write') && (
+                        <span className="inline-flex items-center gap-1">
+                          <button type="button" onClick={() => startEdit({ kind: 'warta', item })} title="Ubah warta" aria-label={`Ubah warta ${item.title}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-purple hover:bg-gtm-purple/10 transition-colors">
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button type="button" onClick={() => askDelete({ kind: 'warta', id: item.id, label: item.title })} title="Hapus warta" aria-label={`Hapus warta ${item.title}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-red hover:bg-gtm-red/10 transition-colors">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </span>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setExpandedId(isExpanded ? null : item.id)}
@@ -261,6 +272,46 @@ export function WartaIbadahView() {
             </div>
           )}
         </section>
+
+        {/* Kelola Agenda (khusus pengurus) */}
+        {can('warta:write') && (
+          <section aria-label="Kelola Agenda Pekan Ini" className="card-surface p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-gray-200">
+              <div>
+                <h2 className="font-serif text-xl font-bold text-gtm-purple">Kelola Agenda Pekan Ini</h2>
+                <p className="text-xs sm:text-sm text-gtm-muted">Tampil di beranda dan halaman jemaat</p>
+              </div>
+              <button type="button" onClick={() => startEdit({ kind: 'agenda', item: null })} className="btn-primary inline-flex items-center gap-2 text-sm">
+                <Plus className="w-4 h-4" />
+                <span>Tambah Agenda</span>
+              </button>
+            </div>
+            {agendaList.length === 0 ? (
+              <p className="py-4 text-center text-sm text-gtm-muted">Belum ada agenda.</p>
+            ) : (
+              <div className="space-y-3">
+                {agendaList.map((a) => (
+                  <div key={a.id} className="rounded-xl bg-gtm-surface border border-gray-200 p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-sm sm:text-base font-bold text-gtm-charcoal leading-snug">{a.title}</h3>
+                      <p className="text-xs sm:text-sm text-gtm-muted mt-0.5">
+                        {a.dayShort} {a.dateNum} • {a.time} • {a.location}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button type="button" onClick={() => startEdit({ kind: 'agenda', item: a })} title="Ubah agenda" aria-label={`Ubah agenda ${a.title}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-purple hover:bg-gtm-purple/10 transition-colors">
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button type="button" onClick={() => askDelete({ kind: 'agenda', id: a.id, label: a.title })} title="Hapus agenda" aria-label={`Hapus agenda ${a.title}`} className="p-2 rounded-lg text-gtm-muted hover:text-gtm-red hover:bg-gtm-red/10 transition-colors">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   )

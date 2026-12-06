@@ -5,6 +5,7 @@ import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { PortalProvider } from '@/components/PortalProvider'
 import { PortalModals } from '@/components/PortalModals'
+import { EditModals } from '@/components/EditModals'
 import { getSessionUser } from '@/lib/server/auth'
 import { buildAdminData, buildPublicData, getState } from '@/lib/server/db'
 
@@ -52,6 +53,7 @@ export default async function RootLayout({
           <main>{children}</main>
           <Footer />
           <PortalModals />
+          <EditModals />
         </PortalProvider>
       </body>
     </html>
