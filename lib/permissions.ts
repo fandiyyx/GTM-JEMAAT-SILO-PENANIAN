@@ -1,7 +1,7 @@
 /** Peran & hak akses pengurus. File ini aman dipakai di client maupun server. */
 export type Role = 'admin' | 'bendahara' | 'majelis'
 
-export type Permission = 'families:write' | 'dues:write' | 'warta:write' | 'users:manage' | 'cash:write'
+export type Permission = 'families:write' | 'dues:write' | 'warta:write' | 'users:manage' | 'cash:write' | 'settings:manage'
 
 export const ROLES: Role[] = ['admin', 'bendahara', 'majelis']
 
@@ -12,7 +12,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 }
 
 const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  admin: ['families:write', 'dues:write', 'warta:write', 'users:manage', 'cash:write'],
+  admin: ['families:write', 'dues:write', 'warta:write', 'users:manage', 'cash:write', 'settings:manage'],
   bendahara: ['dues:write', 'cash:write'],
   majelis: ['families:write', 'warta:write'],
 }

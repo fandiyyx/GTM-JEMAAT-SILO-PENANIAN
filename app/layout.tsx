@@ -7,7 +7,8 @@ import { PortalProvider } from '@/components/PortalProvider'
 import { PortalModals } from '@/components/PortalModals'
 import { EditModals } from '@/components/EditModals'
 import { getSessionUser } from '@/lib/server/auth'
-import { buildAdminData, buildPublicData, getState } from '@/lib/server/db'
+import { buildAdminData, buildPublicData, getBrand, getState } from '@/lib/server/db'
+import { DEFAULT_BRAND, logoUrl, type Brand } from '@/lib/brand'
 
 export const runtime = 'edge'
 export const dynamic = 'force-dynamic'
@@ -25,10 +26,22 @@ const lora = Lora({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
-  title: 'GTM Jemaat Silo Penanian - Gereja Toraja Mamasa',
-  description:
-    'Portal pelayanan resmi GTM Jemaat Silo Penanian. Jadwal ibadah mingguan, warta jemaat, agenda persekutuan, dan transparansi persembahan.',
+export async function generateMetadata(): Promise<Metadata> {
+  let brand: Brand = DEFAULT_BRAND
+  try {
+    brand = await getBrand()
+  } catch (err) {
+    console.error(err)
+  }
+  const icon = logoUrl(brand)
+  return {
+    title: {
+      default: brand.tagline ? `${brand.name} - ${brand.tagline}` : brand.name,
+      template: `%s - ${brand.name}`,
+    },
+    description: `Portal pelayanan resmi ${brand.name}. Jadwal ibadah mingguan, warta jemaat, agenda persekutuan, dan transparansi persembahan.`,
+    icons: { icon, apple: icon },
+  }
 }
 
 export default async function RootLayout({

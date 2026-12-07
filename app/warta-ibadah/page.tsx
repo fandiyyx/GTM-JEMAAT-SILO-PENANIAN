@@ -4,7 +4,7 @@ import { WartaIbadahView } from '@/components/WartaIbadahView'
 export const runtime = 'edge'
 
 export const metadata: Metadata = {
-  title: 'Warta Jemaat & Jadwal Ibadah - GTM Jemaat Silo Penanian',
+  title: 'Warta Jemaat & Jadwal Ibadah',
   description:
     'Liturgi, pengumuman resmi, jadwal kebaktian minggu pagi, ibadah rumah tangga, dan persekutuan kategorial GTM Jemaat Silo Penanian.',
 }

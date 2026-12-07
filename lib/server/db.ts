@@ -8,6 +8,7 @@ import {
   type WartaItem,
 } from '@/lib/church-data'
 import type { AdminData, PortalSnapshot, PublicData } from '@/lib/portal-types'
+import { DEFAULT_BRAND, LOGO_MAX_BYTES, LOGO_TYPES, type Brand } from '@/lib/brand'
 import { CASH_CATEGORIES, type CashTransaction, type CashType } from '@/lib/cash'
 import { ApiError } from '@/lib/server/errors'
 import { getDb } from '@/lib/server/env'
@@ -22,6 +23,7 @@ export interface AppState {
   agendaList: AgendaItem[]
   /** Saldo kas di luar iuran Desember 2026 (iuran bulan berjalan dihitung dari status lunas). */
   cashBase: number
+  brand: Brand
   cashTx: CashTransaction[]
   cashTotalIn: number
   cashTotalOut: number
@@ -71,6 +73,32 @@ interface AgendaRow {
   notes: string
 }
 
+const SETTING_KEYS = "('cash_base','church_name','church_tagline','logo_version')"
+interface SettingRow {
+  key: string
+  value: string
+}
+function settingsMap(rows: SettingRow[]): Record<string, string> {
+  return Object.fromEntries(rows.map((r) => [r.key, r.value]))
+}
+function brandFrom(s: Record<string, string>): Brand {
+  const version = Number(s.logo_version)
+  return {
+    name: s.church_name || DEFAULT_BRAND.name,
+    // Baris atas boleh sengaja dikosongkan; hanya pakai bawaan bila belum pernah diatur.
+    tagline: s.church_tagline ?? DEFAULT_BRAND.tagline,
+    logoVersion: Number.isFinite(version) && version > 0 ? version : null,
+  }
+}
+
+/** Identitas gereja saja (ringan), untuk judul tab dan ikon. */
+export async function getBrand(): Promise<Brand> {
+  const res = await getDb()
+    .prepare(`SELECT key, value FROM settings WHERE key IN ${SETTING_KEYS}`)
+    .all<SettingRow>()
+  return brandFrom(settingsMap(res.results))
+}
+
 export async function getState(): Promise<AppState> {
   const db = getDb()
   const [families, dues, warta, agenda, cash, cashTx, cashSums] = await db.batch<unknown>([
@@ -78,10 +106,11 @@ export async function getState(): Promise<AppState> {
     db.prepare('SELECT * FROM dues_payments'),
     db.prepare('SELECT * FROM warta ORDER BY created_at DESC, rowid DESC'),
     db.prepare('SELECT * FROM agenda ORDER BY sort_order'),
-    db.prepare("SELECT value FROM settings WHERE key = 'cash_base'"),
+    db.prepare(`SELECT key, value FROM settings WHERE key IN ${SETTING_KEYS}`),
     db.prepare('SELECT * FROM cash_transactions ORDER BY tx_date DESC, created_at DESC, rowid DESC LIMIT 500'),
     db.prepare('SELECT type, COALESCE(SUM(amount), 0) AS total FROM cash_transactions GROUP BY type'),
   ])
+  const settings = settingsMap(cash.results as SettingRow[])
   const sums = cashSums.results as Array<{ type: CashType; total: number }>
 
   const paidByPeriod = {} as AppState['paidByPeriod']
@@ -121,7 +150,8 @@ export async function getState(): Promise<AppState> {
       leader: r.leader,
       notes: r.notes,
     })),
-    cashBase: Number((cash.results[0] as { value: string } | undefined)?.value ?? 0),
+    cashBase: Number(settings.cash_base ?? 0),
+    brand: brandFrom(settings),
     cashTx: (cashTx.results as CashRow[]).map((r) => ({
       id: r.id,
       date: r.tx_date,
@@ -148,6 +178,7 @@ export function buildPublicData(state: AppState): PublicData {
     }
   }
   return {
+    brand: state.brand,
     wartaList: state.wartaList,
     agendaList: state.agendaList,
     stats: {
@@ -436,4 +467,75 @@ export async function setOpeningBalance(input: Record<string, unknown>): Promise
     .bind(String(value))
     .run()
   return getState()
+}
+
+/* ---------- Identitas gereja ---------- */
+
+function upsertSetting(key: string, value: string) {
+  return getDb()
+    .prepare(
+      `INSERT INTO settings (key, value) VALUES (?1, ?2)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+    )
+    .bind(key, value)
+}
+
+export async function setBrandText(input: Record<string, unknown>): Promise<AppState> {
+  const name = text(input.name, 'Nama gereja', 80)
+  const tagline = text(input.tagline, 'Baris atas', 60, false)
+  await getDb().batch<unknown>([upsertSetting('church_name', name), upsertSetting('church_tagline', tagline)])
+  return getState()
+}
+
+function hasMagic(bytes: Uint8Array, mime: string): boolean {
+  const at = (i: number, ...v: number[]) => v.every((b, k) => bytes[i + k] === b)
+  if (mime === 'image/png') return at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+  if (mime === 'image/jpeg') return at(0, 0xff, 0xd8, 0xff)
+  if (mime === 'image/webp') return at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)
+  return false
+}
+
+/** Menyimpan logo (PNG/JPEG/WebP, maks 200 KB) sebagai data URL base64. */
+export async function setLogo(input: Record<string, unknown>): Promise<AppState> {
+  const raw = typeof input.logo === 'string' ? input.logo : ''
+  const m = /^data:(image\/[a-z]+);base64,([A-Za-z0-9+/=]+)$/.exec(raw)
+  const mime = m?.[1]
+  if (!m || !mime || !(LOGO_TYPES as readonly string[]).includes(mime)) {
+    throw new ApiError(400, 'Logo harus berupa gambar PNG, JPEG, atau WebP.')
+  }
+  const b64 = m[2]
+  if (b64.length > Math.ceil(LOGO_MAX_BYTES / 3) * 4 + 4) {
+    throw new ApiError(400, 'Ukuran logo maksimal 200 KB.')
+  }
+  let bytes: Uint8Array
+  try {
+    bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+  } catch {
+    throw new ApiError(400, 'Berkas logo tidak valid.')
+  }
+  if (bytes.length > LOGO_MAX_BYTES) throw new ApiError(400, 'Ukuran logo maksimal 200 KB.')
+  if (!hasMagic(bytes, mime)) throw new ApiError(400, 'Isi berkas tidak sesuai jenis gambar.')
+
+  await getDb().batch<unknown>([
+    upsertSetting('logo_data', b64),
+    upsertSetting('logo_mime', mime),
+    upsertSetting('logo_version', String(Date.now())),
+  ])
+  return getState()
+}
+
+export async function removeLogo(): Promise<AppState> {
+  await getDb()
+    .prepare("DELETE FROM settings WHERE key IN ('logo_data', 'logo_mime', 'logo_version')")
+    .run()
+  return getState()
+}
+
+export async function getLogo(): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  const res = await getDb()
+    .prepare("SELECT key, value FROM settings WHERE key IN ('logo_data', 'logo_mime')")
+    .all<SettingRow>()
+  const s = settingsMap(res.results)
+  if (!s.logo_data || !s.logo_mime) return null
+  return { bytes: Uint8Array.from(atob(s.logo_data), (c) => c.charCodeAt(0)), mime: s.logo_mime }
 }

@@ -1,3 +1,4 @@
+import type { Brand } from '@/lib/brand'
 import type { CashBook } from '@/lib/cash'
 import type {
   AgendaItem,
@@ -8,6 +9,7 @@ import type {
 
 /** Data yang boleh dilihat siapa saja (tanpa nama KK, nomor WA, atau saldo kas). */
 export interface PublicData {
+  brand: Brand
   wartaList: WartaItem[]
   agendaList: AgendaItem[]
   stats: {

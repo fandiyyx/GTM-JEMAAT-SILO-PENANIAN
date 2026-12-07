@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { MapPin, Phone, Clock } from 'lucide-react'
+import { BrandMark } from '@/components/BrandMark'
 import { usePortal } from '@/components/PortalProvider'
 
 interface FooterProps {
@@ -10,7 +11,7 @@ interface FooterProps {
 
 export function Footer({ className }: FooterProps = {}) {
   const currentYear = new Date().getFullYear()
-  const { user } = usePortal()
+  const { user, brand } = usePortal()
 
   return (
     <footer className={`bg-gtm-purple text-white ${className ?? ''}`}>
@@ -19,25 +20,11 @@ export function Footer({ className }: FooterProps = {}) {
           {/* Brand */}
           <div>
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-9 h-9 bg-gtm-purple-soft border border-white/20 rounded-xl flex items-center justify-center text-white">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.3"
-                  strokeLinecap="round"
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                >
-                  <path d="M12 3v18M7 9h10" />
-                </svg>
-              </div>
-              <span className="font-serif text-lg font-bold text-white">
-                GTM Jemaat Silo Penanian
-              </span>
+              <BrandMark brand={brand} className="w-9 h-9" />
+              <span className="font-serif text-lg font-bold text-white">{brand.name}</span>
             </div>
             <p className="text-white/80 text-sm leading-relaxed max-w-xs">
-              Portal pelayanan Gereja Toraja Mamasa Jemaat Silo Penanian untuk informasi ibadah,
+              Portal pelayanan {brand.name} untuk informasi ibadah,
               warta jemaat, dan penatalayanan keluarga.
             </p>
           </div>
@@ -91,7 +78,7 @@ export function Footer({ className }: FooterProps = {}) {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs sm:text-sm text-white/75">
-          <p>&copy; {currentYear} GTM Jemaat Silo Penanian.</p>
+          <p>&copy; {currentYear} {brand.name}.</p>
           <p>Melayani Bersama dalam Kasih Kristus</p>
         </div>
       </div>

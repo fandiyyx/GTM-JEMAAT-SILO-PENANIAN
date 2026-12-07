@@ -99,6 +99,8 @@ interface PortalContextValue {
   saveEdit: (payload: Record<string, unknown>) => Promise<boolean>
   confirmDelete: () => Promise<void>
   /** Buku kas (null bila belum login). */
+  brand: PublicData['brand']
+  brandAction: (method: 'PATCH' | 'POST' | 'DELETE', body: Record<string, unknown>, okMessage: string) => Promise<boolean>
   cash: AdminData['cash'] | null
   cashAction: (method: 'POST' | 'PATCH' | 'DELETE', body: Record<string, unknown>, okMessage: string) => Promise<boolean>
 }
@@ -214,6 +216,16 @@ export function PortalProvider({
     return ok
   }
 
+  const brandAction = async (
+    method: 'PATCH' | 'POST' | 'DELETE',
+    body: Record<string, unknown>,
+    okMessage: string
+  ) => {
+    const ok = await mutate('/api/admin/brand', body, method)
+    if (ok) showToast(okMessage)
+    return ok
+  }
+
   const logout = async () => {
     try {
       await apiRequest('/api/auth/logout', 'POST', {})
@@ -258,6 +270,8 @@ export function PortalProvider({
         cancelDelete: () => setDeleting(null),
         saveEdit,
         confirmDelete,
+        brand: publicData.brand,
+        brandAction,
         cash: adminData?.cash ?? null,
         cashAction,
       }}

@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from 'react'
 import { Lock } from 'lucide-react'
+import { usePortal } from '@/components/PortalProvider'
 import { apiRequest } from '@/lib/client-api'
 
 export function LoginForm({ next }: { next: string }) {
+  const { brand } = usePortal()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +40,7 @@ export function LoginForm({ next }: { next: string }) {
           </div>
           <h1 className="mt-4 font-serif text-2xl font-bold text-gtm-purple">Masuk Pengurus</h1>
           <p className="mt-1 text-sm text-gtm-muted">
-            Khusus admin, bendahara, dan majelis GTM Jemaat Silo Penanian.
+            Khusus admin, bendahara, dan majelis {brand.name}.
           </p>
         </div>
 

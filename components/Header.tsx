@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { Menu, X, Plus, LogIn, LogOut } from 'lucide-react'
 import { usePortal } from '@/components/PortalProvider'
+import { BrandMark } from '@/components/BrandMark'
 import { ROLE_LABELS } from '@/lib/permissions'
 
 interface HeaderProps {
@@ -25,9 +26,11 @@ const staffLinks = [
 export function Header({ className }: HeaderProps = {}) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const pathname = usePathname()
-  const { openModal, user, can, logout } = usePortal()
+  const { openModal, user, can, logout, brand } = usePortal()
   const navLinks = user
-    ? [...publicLinks, ...staffLinks, ...(can('users:manage') ? [{ href: '/admin/pengguna', label: 'Pengurus' }] : [])]
+    ? [...publicLinks, ...staffLinks, ...(can('users:manage') ? [{ href: '/admin/pengguna', label: 'Pengurus' }] : []),
+        ...(can('settings:manage') ? [{ href: '/admin/pengaturan', label: 'Pengaturan' }] : []),
+      ]
     : publicLinks
 
   return (
@@ -38,25 +41,15 @@ export function Header({ className }: HeaderProps = {}) {
         <div className="flex items-center justify-between gap-4 py-3.5">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 bg-gtm-purple-soft rounded-xl flex items-center justify-center text-white border border-white/20">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                className="w-5 h-5"
-                aria-hidden="true"
-              >
-                <path d="M12 3v18M7 9h10" />
-              </svg>
-            </div>
+            <BrandMark brand={brand} className="w-10 h-10" />
             <div className="leading-tight">
-              <span className="block text-[11px] font-semibold tracking-wider text-white/75 uppercase">
-                Gereja Toraja Mamasa
-              </span>
+              {brand.tagline && (
+                <span className="block text-[11px] font-semibold tracking-wider text-white/75 uppercase">
+                  {brand.tagline}
+                </span>
+              )}
               <span className="block font-serif text-base sm:text-lg font-bold text-white whitespace-nowrap">
-                GTM Jemaat Silo Penanian
+                {brand.name}
               </span>
             </div>
           </Link>

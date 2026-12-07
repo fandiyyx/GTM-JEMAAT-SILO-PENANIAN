@@ -24,7 +24,7 @@ const categoryBadgeStyles: Record<WartaCategory, string> = {
 }
 
 export function JemaatView() {
-  const { wartaList, agendaList, duesSummary } = usePortal()
+  const { wartaList, agendaList, duesSummary, brand } = usePortal()
 
   const [period, setPeriod] = useState<DuesPeriodKey>('Desember 2026')
   const [expandedWartaId, setExpandedWartaId] = useState<string | null>(null)
@@ -43,7 +43,7 @@ export function JemaatView() {
             Informasi Khusus Jemaat
           </p>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-snug">
-            Selamat Datang, Keluarga Besar GTM Jemaat Silo Penanian
+            Selamat Datang, Keluarga Besar {brand.name}
           </h1>
           <p className="mt-2 text-sm sm:text-base text-white/85 max-w-2xl leading-relaxed">
             Halaman ini memuat informasi ringkas untuk jemaat: jadwal kumpulan ibadah, status

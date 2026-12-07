@@ -10,7 +10,7 @@ interface HeroProps {
 }
 
 export function Hero({ className }: HeroProps = {}) {
-  const { openModal } = usePortal()
+  const { openModal, brand } = usePortal()
 
   return (
     <section id="beranda" className={`pt-6 sm:pt-8 pb-4 ${className ?? ''}`}>
@@ -30,7 +30,7 @@ export function Hero({ className }: HeroProps = {}) {
 
               <p className="text-white/90 text-base sm:text-[17px] leading-relaxed max-w-xl mb-7">
                 Selamat datang di portal pelayanan resmi{' '}
-                <strong className="font-semibold text-white">GTM Jemaat Silo Penanian</strong>.
+                <strong className="font-semibold text-white">{brand.name}</strong>.
                 Lihat jadwal ibadah mingguan, warta jemaat, renungan harian, serta catatan kas dan
                 iuran keluarga dengan mudah.
               </p>
