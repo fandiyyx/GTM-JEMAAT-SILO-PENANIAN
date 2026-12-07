@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/server/guard'
 export const runtime = 'edge'
 
 export const metadata: Metadata = {
-  title: 'Admin Warta & Ibadah - GTM Jemaat Silo Penanian',
+  title: 'Admin Warta & Ibadah',
   description: 'Pengelolaan warta jemaat dan jadwal ibadah oleh admin pengelola.',
 }
 
