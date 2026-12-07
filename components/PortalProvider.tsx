@@ -98,11 +98,14 @@ interface PortalContextValue {
   /** Simpan perubahan (item.id ada) atau tambah baru (agenda tanpa id). */
   saveEdit: (payload: Record<string, unknown>) => Promise<boolean>
   confirmDelete: () => Promise<void>
+
   /** Buku kas (null bila belum login). */
   brand: PublicData['brand']
   brandAction: (method: 'PATCH' | 'POST' | 'DELETE', body: Record<string, unknown>, okMessage: string) => Promise<boolean>
   cash: AdminData['cash'] | null
   cashAction: (method: 'POST' | 'PATCH' | 'DELETE', body: Record<string, unknown>, okMessage: string) => Promise<boolean>
+
+  
 }
 
 const PortalContext = createContext<PortalContextValue | undefined>(undefined)
@@ -206,6 +209,8 @@ export function PortalProvider({
     }
   }
 
+
+  
   const cashAction = async (
     method: 'POST' | 'PATCH' | 'DELETE',
     body: Record<string, unknown>,
@@ -216,6 +221,8 @@ export function PortalProvider({
     return ok
   }
 
+
+  
   const brandAction = async (
     method: 'PATCH' | 'POST' | 'DELETE',
     body: Record<string, unknown>,
@@ -225,6 +232,10 @@ export function PortalProvider({
     if (ok) showToast(okMessage)
     return ok
   }
+
+
+  
+  
 
   const logout = async () => {
     try {
@@ -270,10 +281,18 @@ export function PortalProvider({
         cancelDelete: () => setDeleting(null),
         saveEdit,
         confirmDelete,
+
+          
         brand: publicData.brand,
         brandAction,
+
+          
+          
+
         cash: adminData?.cash ?? null,
         cashAction,
+
+          
       }}
     >
       {children}
